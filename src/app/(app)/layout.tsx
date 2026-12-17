@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { BotonNuevo } from "@/components/boton-nuevo";
+import { Navegacion } from "@/components/navegacion";
 import { getMiembroActual } from "@/lib/auth";
 import { cerrarSesion } from "@/lib/acciones-sesion";
 
@@ -13,9 +14,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Usuario />
         </Suspense>
       </header>
-      <div className="flex-1 px-4 pt-4 pb-28">{children}</div>
+      <div className="flex-1 px-4 pt-4 pb-40">{children}</div>
       <Suspense>
         <BotonNuevo />
+        <Navegacion />
       </Suspense>
     </div>
   );

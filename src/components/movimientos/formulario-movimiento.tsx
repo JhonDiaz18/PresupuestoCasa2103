@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { guardarMovimiento } from "@/app/(app)/movimientos/acciones";
+import { Campo, claseCampo, SelectorMiembro, SelectorReparto } from "@/components/campos";
 import { InputDinero } from "@/components/input-dinero";
 import type { Miembro } from "@/lib/datos-mes";
 import { periodoDe, ultimoDiaDelMes } from "@/lib/fechas";
@@ -17,11 +18,6 @@ const TIPOS: { valor: Tipo; texto: string }[] = [
   { valor: "abono", texto: "Abono" },
 ];
 
-const REPARTOS = [
-  { valor: "50", texto: "Mitad y mitad" },
-  { valor: "100", texto: "Todo quien pagó" },
-  { valor: "0", texto: "Todo el otro" },
-];
 
 type Props = {
   miembros: Miembro[];
@@ -34,8 +30,6 @@ type Props = {
   cuotasDelPrestamo?: ResumenCuotas;
 };
 
-const claseCampo =
-  "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20";
 
 /** Formulario de Gasto / Préstamo / Abono, pensado para el celular. */
 export function FormularioMovimiento({
@@ -80,10 +74,6 @@ export function FormularioMovimiento({
   const limitesFecha = esRecurrente && movimiento
     ? { min: periodoDe(movimiento.fecha), max: ultimoDiaDelMes(periodoDe(movimiento.fecha)) }
     : {};
-
-  const esReparto = REPARTOS.some((r) => r.valor === porcentaje);
-  const numPorcentaje = Number(porcentaje.replace(",", "."));
-  const porcentajeValido = porcentaje !== "" && numPorcentaje >= 0 && numPorcentaje <= 100;
 
   const etiquetaPagador =
     tipo === "gasto" ? "¿Quién pagó?" : tipo === "prestamo" ? "¿Quién prestó?" : "¿Quién abonó?";
@@ -195,26 +185,13 @@ export function FormularioMovimiento({
       )}
 
       {/* Quién pagó */}
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium text-slate-700">{etiquetaPagador}</span>
-        <div className="grid grid-cols-2 gap-2">
-          {miembros.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              aria-pressed={pagadoPor === m.id}
-              onClick={() => setPagadoPor(m.id)}
-              className={`h-11 rounded-xl border text-sm font-semibold transition ${
-                pagadoPor === m.id
-                  ? "border-teal-600 bg-teal-50 text-teal-800"
-                  : "border-slate-300 bg-white text-slate-700"
-              }`}
-            >
-              {m.nombre}
-              {m.id === miembroActualId ? " (tú)" : ""}
-            </button>
-          ))}
-        </div>
+      <SelectorMiembro
+        etiqueta={etiquetaPagador}
+        miembros={miembros}
+        valor={pagadoPor}
+        onCambio={setPagadoPor}
+        miembroActualId={miembroActualId}
+      >
         {tipo === "prestamo" && !pideCuotas && (
           <p className="text-sm text-slate-500">
             {otro} le quedará debiendo este valor a {pagador}.
@@ -236,53 +213,16 @@ export function FormularioMovimiento({
             Baja lo que {pagador} le debe a {otro}.
           </p>
         )}
-      </div>
+      </SelectorMiembro>
 
       {/* Reparto (solo gastos) */}
       {tipo === "gasto" && (
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-slate-700">Reparto</span>
-          <div className="grid grid-cols-3 gap-2">
-            {REPARTOS.map((r) => (
-              <button
-                key={r.valor}
-                type="button"
-                aria-pressed={porcentaje === r.valor}
-                onClick={() => setPorcentaje(r.valor)}
-                className={`min-h-11 rounded-xl border px-1 text-xs font-semibold transition ${
-                  porcentaje === r.valor
-                    ? "border-teal-600 bg-teal-50 text-teal-800"
-                    : "border-slate-300 bg-white text-slate-700"
-                }`}
-              >
-                {r.texto}
-              </button>
-            ))}
-          </div>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            {esReparto ? "O escribe otro:" : "Personalizado:"}
-            <span className="relative">
-              <input
-                name="porcentaje_pagador"
-                type="text"
-                inputMode="decimal"
-                value={porcentaje}
-                onChange={(e) => setPorcentaje(e.target.value.replace(/[^\d.,]/g, "").slice(0, 6))}
-                required
-                aria-label="Porcentaje que asume quien pagó"
-                className="h-9 w-20 rounded-lg border border-slate-300 bg-white pr-6 pl-2 text-right tabular-nums outline-none focus:border-teal-600"
-              />
-              <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-slate-500">
-                %
-              </span>
-            </span>
-          </label>
-          <p className="text-sm text-slate-500">
-            {porcentajeValido
-              ? `${pagador} asume ${formatoPct(numPorcentaje)} y ${otro} asume ${formatoPct(100 - numPorcentaje)}.`
-              : "Escribe un porcentaje entre 0 y 100."}
-          </p>
-        </div>
+        <SelectorReparto
+          porcentaje={porcentaje}
+          onCambio={setPorcentaje}
+          pagador={pagador}
+          otro={otro}
+        />
       )}
 
       {/* Cuotas (solo al crear un préstamo) */}
@@ -368,24 +308,6 @@ export function FormularioMovimiento({
   );
 }
 
-function Campo({
-  etiqueta,
-  htmlFor,
-  children,
-}: {
-  etiqueta: string;
-  htmlFor: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">
-        {etiqueta}
-      </label>
-      {children}
-    </div>
-  );
-}
 
 function textoPlan(plan: ReturnType<typeof planDeCuotas>, deudor: string, acreedor: string) {
   const primera = plan[0];
@@ -399,7 +321,4 @@ function textoPlan(plan: ReturnType<typeof planDeCuotas>, deudor: string, acreed
   return `${montos}, de ${desde} a ${hasta}. Cada mes se suma solo la cuota de ese mes a lo que ${deudor} le debe a ${acreedor}.`;
 }
 
-function formatoPct(n: number) {
-  return `${Math.round(n * 100) / 100}%`.replace(".", ",");
-}
 

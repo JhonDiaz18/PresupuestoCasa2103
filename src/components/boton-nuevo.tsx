@@ -12,7 +12,7 @@ export function BotonNuevo() {
     <Link
       href="/movimientos/nuevo"
       aria-label="Nuevo movimiento"
-      className="fixed right-[max(1rem,calc(50vw-16rem+1rem))] bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-20 flex size-14 items-center justify-center rounded-full bg-teal-700 text-3xl leading-none text-white shadow-lg shadow-teal-900/30 active:scale-95 active:bg-teal-800"
+      className="fixed right-[max(1rem,calc(50vw-16rem+1rem))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex size-14 items-center justify-center rounded-full bg-teal-700 text-3xl leading-none text-white shadow-lg shadow-teal-900/30 active:scale-95 active:bg-teal-800"
     >
       +
     </Link>
