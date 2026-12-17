@@ -4,7 +4,16 @@ import { useState, useTransition } from "react";
 import { eliminarMovimiento } from "@/app/(app)/movimientos/acciones";
 
 /** Eliminar un movimiento, con un paso de confirmación. */
-export function BotonEliminar({ id, esRecurrente }: { id: string; esRecurrente: boolean }) {
+export function BotonEliminar({
+  id,
+  esRecurrente,
+  cuotas,
+}: {
+  id: string;
+  esRecurrente: boolean;
+  /** Si es un préstamo con cuotas: se borran con él. */
+  cuotas?: { total: number; confirmadas: number };
+}) {
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<string>();
   const [pendiente, startTransition] = useTransition();
@@ -30,7 +39,13 @@ export function BotonEliminar({ id, esRecurrente }: { id: string; esRecurrente: 
       <p className="text-sm text-rose-900">
         {esRecurrente
           ? "Este gasto viene de un recurrente, así que no se borra: queda como omitido este mes y deja de contar en los saldos. Puedes deshacerlo desde la pantalla del mes."
-          : "¿Seguro? El movimiento se borra y los saldos se recalculan. No se puede deshacer."}
+          : cuotas
+            ? `¿Seguro? Se borran el préstamo y sus ${cuotas.total} cuotas${
+                cuotas.confirmadas > 0
+                  ? ` (incluidas las ${cuotas.confirmadas} ya pagadas, que dejan de contar)`
+                  : ""
+              }. Los saldos se recalculan. No se puede deshacer.`
+            : "¿Seguro? El movimiento se borra y los saldos se recalculan. No se puede deshacer."}
       </p>
       {error && <p className="text-sm font-medium text-rose-800">{error}</p>}
       <div className="grid grid-cols-2 gap-2">

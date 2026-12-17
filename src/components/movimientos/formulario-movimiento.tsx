@@ -5,7 +5,9 @@ import { guardarMovimiento } from "@/app/(app)/movimientos/acciones";
 import { InputDinero } from "@/components/input-dinero";
 import type { Miembro } from "@/lib/datos-mes";
 import { periodoDe, ultimoDiaDelMes } from "@/lib/fechas";
-import type { CategoriaOpcion, MovimientoEditable } from "@/lib/datos-movimiento";
+import { formatoCOP, nombreMes } from "@/lib/formato";
+import { MAX_CUOTAS, planDeCuotas } from "@/lib/cuotas";
+import type { CategoriaOpcion, MovimientoEditable, ResumenCuotas } from "@/lib/datos-movimiento";
 
 type Tipo = "gasto" | "prestamo" | "abono";
 
@@ -28,6 +30,8 @@ type Props = {
   hoy: string;
   /** Si viene, se edita ese movimiento. */
   movimiento?: MovimientoEditable;
+  /** Si el movimiento editado es un préstamo con cuotas. */
+  cuotasDelPrestamo?: ResumenCuotas;
 };
 
 const claseCampo =
@@ -40,8 +44,12 @@ export function FormularioMovimiento({
   miembroActualId,
   hoy,
   movimiento,
+  cuotasDelPrestamo,
 }: Props) {
   const esRecurrente = Boolean(movimiento?.recurrente_id);
+  const esCuota = Boolean(movimiento?.prestamo_id);
+  const tieneCuotas = (cuotasDelPrestamo?.total ?? 0) > 0;
+  const tipoBloqueado = esRecurrente || esCuota || tieneCuotas;
   const [tipo, setTipo] = useState<Tipo>(movimiento?.tipo ?? "gasto");
   const [pagadoPor, setPagadoPor] = useState(movimiento?.pagado_por ?? miembroActualId);
   const [categoriaId, setCategoriaId] = useState(movimiento?.categoria_id ?? "");
@@ -53,6 +61,11 @@ export function FormularioMovimiento({
   const [descripcion, setDescripcion] = useState(movimiento?.descripcion ?? "");
   const [fecha, setFecha] = useState(movimiento?.fecha ?? hoy);
   const [notas, setNotas] = useState(movimiento?.notas ?? "");
+  const [valorDigitos, setValorDigitos] = useState(
+    movimiento ? String(Math.round(Number(movimiento.valor))) : "",
+  );
+  const [enCuotas, setEnCuotas] = useState(false);
+  const [numCuotas, setNumCuotas] = useState("");
   const [error, setError] = useState<string>();
   const [guardando, startTransition] = useTransition();
 
@@ -75,9 +88,19 @@ export function FormularioMovimiento({
   const etiquetaPagador =
     tipo === "gasto" ? "¿Quién pagó?" : tipo === "prestamo" ? "¿Quién prestó?" : "¿Quién abonó?";
 
+  // Las cuotas solo se eligen al crear un préstamo.
+  const pideCuotas = tipo === "prestamo" && !movimiento && enCuotas;
+  const n = Number(numCuotas);
+  const cuotasValidas = Number.isInteger(n) && n >= 2 && n <= MAX_CUOTAS;
+  const plan = pideCuotas && cuotasValidas ? planDeCuotas(Number(valorDigitos), n, fecha) : [];
+
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(undefined);
+    if (pideCuotas && !cuotasValidas) {
+      setError(`Escribe un número de cuotas entre 2 y ${MAX_CUOTAS}.`);
+      return;
+    }
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
       const r = await guardarMovimiento(formData);
@@ -92,7 +115,7 @@ export function FormularioMovimiento({
       <input type="hidden" name="pagado_por" value={pagadoPor} />
 
       {/* Tipo */}
-      <fieldset disabled={esRecurrente} className="flex flex-col gap-2">
+      <fieldset disabled={tipoBloqueado} className="flex flex-col gap-2">
         <legend className="sr-only">Tipo de movimiento</legend>
         <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1">
           {TIPOS.map((t) => (
@@ -114,6 +137,8 @@ export function FormularioMovimiento({
           {tipo === "prestamo" && "Uno le presta plata al otro. El otro debe el 100%."}
           {tipo === "abono" && "Uno le paga al otro para bajar lo que le debe."}
           {esRecurrente && " Viene de un gasto recurrente, así que siempre es un gasto."}
+          {esCuota && " Es una cuota de un préstamo, así que siempre es un abono."}
+          {tieneCuotas && " Tiene cuotas, así que siempre es un préstamo."}
         </p>
       </fieldset>
 
@@ -125,6 +150,7 @@ export function FormularioMovimiento({
           required
           autoFocus={!movimiento}
           defaultValue={movimiento?.valor}
+          onCambio={setValorDigitos}
         />
       </Campo>
 
@@ -195,6 +221,13 @@ export function FormularioMovimiento({
             {otro} le quedará debiendo este valor a {pagador}.
           </p>
         )}
+        {tipo === "prestamo" && cuotasDelPrestamo && tieneCuotas && (
+          <p className="rounded-xl bg-violet-50 p-3 text-sm text-violet-900">
+            Este préstamo se paga en {cuotasDelPrestamo.total} cuotas (
+            {cuotasDelPrestamo.confirmadas} pagadas). Si cambias el valor o la fecha, las
+            cuotas no cambian: ajusta el valor de cada una al confirmarla.
+          </p>
+        )}
         {tipo === "abono" && (
           <p className="text-sm text-slate-500">
             Baja lo que {pagador} le debe a {otro}.
@@ -246,6 +279,45 @@ export function FormularioMovimiento({
               ? `${pagador} asume ${formatoPct(numPorcentaje)} y ${otro} asume ${formatoPct(100 - numPorcentaje)}.`
               : "Escribe un porcentaje entre 0 y 100."}
           </p>
+        </div>
+      )}
+
+      {/* Cuotas (solo al crear un préstamo) */}
+      {tipo === "prestamo" && !movimiento && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+          <label className="flex items-center gap-3 text-sm font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={enCuotas}
+              onChange={(e) => setEnCuotas(e.target.checked)}
+              className="size-5 accent-teal-700"
+            />
+            Se paga en cuotas mensuales
+          </label>
+          {enCuotas && (
+            <>
+              <label className="flex items-center justify-between gap-3 text-sm text-slate-700">
+                Número de cuotas
+                <input
+                  name="cuotas"
+                  type="text"
+                  inputMode="numeric"
+                  value={numCuotas}
+                  onChange={(e) => setNumCuotas(e.target.value.replace(/\D/g, "").slice(0, 2))}
+                  placeholder="Ej.: 6"
+                  required
+                  className="h-10 w-20 rounded-lg border border-slate-300 bg-white px-2 text-right text-base tabular-nums outline-none focus:border-teal-600"
+                />
+              </label>
+              <p className="text-sm text-slate-600">
+                {plan.length > 0
+                  ? textoPlan(plan, otro, pagador)
+                  : !cuotasValidas
+                    ? `Escribe un número entre 2 y ${MAX_CUOTAS}.`
+                    : "Escribe el valor del préstamo para ver las cuotas."}
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -310,6 +382,18 @@ function Campo({
       {children}
     </div>
   );
+}
+
+function textoPlan(plan: ReturnType<typeof planDeCuotas>, deudor: string, acreedor: string) {
+  const primera = plan[0];
+  const ultima = plan[plan.length - 1];
+  const montos =
+    primera.valor === ultima.valor
+      ? `${plan.length} cuotas de ${formatoCOP(primera.valor)}`
+      : `${plan.length - 1} cuotas de ${formatoCOP(primera.valor)} y una última de ${formatoCOP(ultima.valor)}`;
+  const desde = nombreMes(periodoDe(primera.fecha)).toLowerCase();
+  const hasta = nombreMes(periodoDe(ultima.fecha)).toLowerCase();
+  return `${montos}, de ${desde} a ${hasta}. ${deudor} se las paga a ${acreedor}. Cada mes aparece la cuota en "Pendientes por confirmar" y baja la deuda cuando la confirmas.`;
 }
 
 function formatoPct(n: number) {

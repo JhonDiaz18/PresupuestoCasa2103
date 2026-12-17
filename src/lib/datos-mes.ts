@@ -19,6 +19,7 @@ export type MovimientoMes = Pick<
   | "porcentaje_pagador"
   | "categoria_id"
   | "recurrente_id"
+  | "prestamo_id"
   | "notas"
 > & { categoria: { nombre: string; color: string } | null };
 
@@ -48,7 +49,7 @@ export async function cargarMes(periodo: string): Promise<DatosMes> {
     supabase
       .from("movimientos")
       .select(
-        "id, tipo, estado, fecha, descripcion, valor, pagado_por, porcentaje_pagador, categoria_id, recurrente_id, notas, categoria:categorias(nombre, color)",
+        "id, tipo, estado, fecha, descripcion, valor, pagado_por, porcentaje_pagador, categoria_id, recurrente_id, prestamo_id, notas, categoria:categorias(nombre, color)",
       )
       .eq("periodo", periodo)
       .order("fecha", { ascending: false })

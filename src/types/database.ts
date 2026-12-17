@@ -177,6 +177,7 @@ export type Database = {
           pagado_por: string | null;
           porcentaje_pagador: number;
           recurrente_id: string | null;
+          prestamo_id: string | null;
           notas: string | null;
           creado_por: string | null;
           creado_en: string;
@@ -193,6 +194,7 @@ export type Database = {
           pagado_por?: string | null;
           porcentaje_pagador?: number;
           recurrente_id?: string | null;
+          prestamo_id?: string | null;
           notas?: string | null;
           creado_por?: string | null;
           creado_en?: string;
@@ -209,6 +211,7 @@ export type Database = {
           pagado_por?: string | null;
           porcentaje_pagador?: number;
           recurrente_id?: string | null;
+          prestamo_id?: string | null;
           notas?: string | null;
           creado_por?: string | null;
           creado_en?: string;
@@ -226,6 +229,13 @@ export type Database = {
             columns: ["creado_por"];
             isOneToOne: false;
             referencedRelation: "miembros";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "movimientos_prestamo_id_fkey";
+            columns: ["prestamo_id"];
+            isOneToOne: false;
+            referencedRelation: "movimientos";
             referencedColumns: ["id"];
           },
           {

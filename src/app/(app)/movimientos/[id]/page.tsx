@@ -7,7 +7,7 @@ import { Encabezado } from "@/components/movimientos/encabezado";
 import { EsqueletoFormulario } from "@/components/movimientos/esqueleto-formulario";
 import { FormularioMovimiento } from "@/components/movimientos/formulario-movimiento";
 import { getMiembroActual } from "@/lib/auth";
-import { cargarMovimiento, cargarOpciones } from "@/lib/datos-movimiento";
+import { cargarCuotas, cargarMovimiento, cargarOpciones } from "@/lib/datos-movimiento";
 import { hoyBogota, paramDePeriodo, periodoDe } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Editar movimiento · Gastos de la Casa" };
@@ -42,6 +42,7 @@ async function Editar({ params }: { params: PageProps<"/movimientos/[id]">["para
   const hoy = hoyBogota();
   const [movimiento, opciones] = await Promise.all([cargarMovimiento(id), cargarOpciones()]);
   if (!movimiento) notFound();
+  const cuotas = movimiento.tipo === "prestamo" ? await cargarCuotas(movimiento.id) : undefined;
 
   const volverA = `/?mes=${paramDePeriodo(periodoDe(movimiento.fecha))}`;
   const esRecurrente = Boolean(movimiento.recurrente_id);
@@ -58,9 +59,14 @@ async function Editar({ params }: { params: PageProps<"/movimientos/[id]">["para
           miembroActualId={miembro.id}
           hoy={hoy}
           movimiento={movimiento}
+          cuotasDelPrestamo={cuotas}
         />
       )}
-      <BotonEliminar id={movimiento.id} esRecurrente={esRecurrente} />
+      <BotonEliminar
+        id={movimiento.id}
+        esRecurrente={esRecurrente}
+        cuotas={cuotas?.total ? cuotas : undefined}
+      />
     </div>
   );
 }

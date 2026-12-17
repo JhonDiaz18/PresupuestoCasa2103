@@ -16,13 +16,15 @@ type Props = {
   autoFocus?: boolean;
   className?: string;
   "aria-label"?: string;
+  /** Avisa los dígitos cada vez que cambia el valor. */
+  onCambio?: (digitos: string) => void;
 };
 
 /**
  * Campo de dinero en COP: abre el teclado numérico del celular y muestra
  * separadores de miles mientras se escribe ("1.250.000"). Envía solo dígitos.
  */
-export function InputDinero({ name, defaultValue, className = "", ...rest }: Props) {
+export function InputDinero({ name, defaultValue, className = "", onCambio, ...rest }: Props) {
   const inicial = defaultValue ? String(Math.round(Number(defaultValue))) : "";
   const [digitos, setDigitos] = useState(inicial);
 
@@ -37,7 +39,11 @@ export function InputDinero({ name, defaultValue, className = "", ...rest }: Pro
         inputMode="numeric"
         autoComplete="off"
         value={formatear(digitos)}
-        onChange={(e) => setDigitos(e.target.value.replace(/\D/g, "").slice(0, 12))}
+        onChange={(e) => {
+          const nuevos = e.target.value.replace(/\D/g, "").slice(0, 12);
+          setDigitos(nuevos);
+          onCambio?.(nuevos);
+        }}
         className="h-11 w-full rounded-xl border border-slate-300 bg-white pr-3 pl-7 text-base tabular-nums outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20"
       />
       <input type="hidden" name={name} value={digitos} />

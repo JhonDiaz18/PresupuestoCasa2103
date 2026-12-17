@@ -43,9 +43,14 @@ Funciones RPC (llamar con `supabase.rpc(...)`):
    - Al abrir un mes, llamar `generar_recurrentes(mes)`. Se crean como `pendiente` y **no cuentan** en saldos ni en "gastado".
    - El usuario los **confirma** ajustando el valor real y quién pagó, y pasan a `confirmado`.
    - Si un mes no aplica, se marcan como `omitido`. **Nunca se borran**, porque se volverían a generar.
-6. **Presupuesto.** Valor por categoría y mes. "Gastado" es el valor total de los gastos del hogar (no la parte de cada uno).
-7. Los cálculos viven en SQL. El frontend **no** recalcula saldos; solo muestra lo que devuelven las RPC.
-8. Formato de dinero: `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })`, que muestra `$ 50.000`.
+6. **Cuotas de préstamos.** Al crear un `prestamo` se puede indicar un número de cuotas (2 a 60).
+   - Se crea el préstamo (confirmado) y una cuota por mes desde el mes del préstamo: un `abono` en estado `pendiente`, pagado por quien recibió el préstamo, con `prestamo_id` apuntando al préstamo y descripción "Cuota 2 de 6 · …".
+   - El valor se reparte en pesos enteros; lo que sobra va en la última cuota (`src/lib/cuotas.ts`).
+   - Las cuotas aparecen en **Pendientes por confirmar** de su mes y solo bajan la deuda cuando se confirman.
+   - Borrar el préstamo borra sus cuotas (`on delete cascade`). Un préstamo con cuotas no puede cambiar de tipo.
+7. **Presupuesto.** Valor por categoría y mes. "Gastado" es el valor total de los gastos del hogar (no la parte de cada uno).
+8. Los cálculos viven en SQL. El frontend **no** recalcula saldos; solo muestra lo que devuelven las RPC.
+9. Formato de dinero: `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })`, que muestra `$ 50.000`.
 
 ## Pantallas del MVP
 
@@ -63,7 +68,7 @@ Funciones RPC (llamar con `supabase.rpc(...)`):
 
 ## Configuración inicial (una sola vez)
 
-1. Crear un proyecto en Supabase y ejecutar en el SQL Editor, en este orden: `supabase/schema.sql`, `supabase/permisos.sql` y `supabase/seed.sql` (con los correos reales).
+1. Crear un proyecto en Supabase y ejecutar en el SQL Editor, en este orden: `supabase/schema.sql`, `supabase/permisos.sql` y `supabase/seed.sql` (con los correos reales). Si la base ya existía, correr además las migraciones de `supabase/migraciones/` que falten, en orden.
 2. En Authentication, desactivar "Allow new users to sign up" e invitar los dos correos.
 3. Variables de entorno: `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` o `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (en `.env.local` y en Vercel).
 4. En Supabase > Authentication > URL Configuration, agregar la URL de Vercel y `http://localhost:3000`.

@@ -6,7 +6,7 @@ controlen el presupuesto mensual y sepan quién le debe a quién. Ver `CLAUDE.md
 ## Requisitos
 
 - Node.js 20 o superior
-- Un proyecto de Supabase con `supabase/schema.sql`, `supabase/permisos.sql` y `supabase/seed.sql` ejecutados
+- Un proyecto de Supabase con `supabase/schema.sql`, `supabase/permisos.sql` y `supabase/seed.sql` ejecutados (si la base es anterior, también las migraciones de `supabase/migraciones/`)
 
 ## Puesta en marcha
 

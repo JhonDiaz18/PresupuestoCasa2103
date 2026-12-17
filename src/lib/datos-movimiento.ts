@@ -17,6 +17,7 @@ export type MovimientoEditable = Pick<
   | "porcentaje_pagador"
   | "categoria_id"
   | "recurrente_id"
+  | "prestamo_id"
   | "notas"
 >;
 
@@ -44,9 +45,25 @@ export async function cargarMovimiento(id: string): Promise<MovimientoEditable |
   const { data } = await supabase
     .from("movimientos")
     .select(
-      "id, tipo, estado, fecha, descripcion, valor, pagado_por, porcentaje_pagador, categoria_id, recurrente_id, notas",
+      "id, tipo, estado, fecha, descripcion, valor, pagado_por, porcentaje_pagador, categoria_id, recurrente_id, prestamo_id, notas",
     )
     .eq("id", id)
     .maybeSingle();
   return data;
+}
+
+export type ResumenCuotas = { total: number; confirmadas: number };
+
+/** Cuántas cuotas tiene un préstamo y cuántas ya se pagaron (confirmadas). */
+export async function cargarCuotas(prestamoId: string): Promise<ResumenCuotas> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("movimientos")
+    .select("estado")
+    .eq("prestamo_id", prestamoId);
+  const filas = data ?? [];
+  return {
+    total: filas.length,
+    confirmadas: filas.filter((f) => f.estado === "confirmado").length,
+  };
 }
