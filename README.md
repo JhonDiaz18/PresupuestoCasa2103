@@ -6,13 +6,13 @@ controlen el presupuesto mensual y sepan quién le debe a quién. Ver `CLAUDE.md
 ## Requisitos
 
 - Node.js 20 o superior
-- Un proyecto de Supabase con `supabase/schema.sql` y `supabase/seed.sql` ejecutados
+- Un proyecto de Supabase con `supabase/schema.sql`, `supabase/permisos.sql` y `supabase/seed.sql` ejecutados
 
 ## Puesta en marcha
 
 ```bash
 npm install
-cp .env.local.example .env.local   # y llena NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY
+cp .env.local.example .env.local   # y llena la URL y la llave pública
 npm run dev                        # http://localhost:3000
 ```
 

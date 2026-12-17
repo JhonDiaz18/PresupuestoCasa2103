@@ -63,9 +63,9 @@ Funciones RPC (llamar con `supabase.rpc(...)`):
 
 ## Configuración inicial (una sola vez)
 
-1. Crear un proyecto en Supabase y ejecutar `supabase/schema.sql` y luego `supabase/seed.sql` (con los correos reales) en el SQL Editor.
+1. Crear un proyecto en Supabase y ejecutar en el SQL Editor, en este orden: `supabase/schema.sql`, `supabase/permisos.sql` y `supabase/seed.sql` (con los correos reales).
 2. En Authentication, desactivar "Allow new users to sign up" e invitar los dos correos.
-3. Variables de entorno: `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (en `.env.local` y en Vercel).
+3. Variables de entorno: `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` o `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (en `.env.local` y en Vercel).
 4. En Supabase > Authentication > URL Configuration, agregar la URL de Vercel y `http://localhost:3000`.
 
 ## Convenciones

@@ -1,8 +1,12 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { supabaseConfigurado } from "@/lib/supabase/env";
 import { updateSession } from "@/lib/supabase/proxy";
 
 // En Next.js 16 el antiguo "middleware" se llama "proxy".
 export async function proxy(request: NextRequest) {
+  // Sin variables de Supabase no hay sesión que refrescar; la página muestra el aviso.
+  if (!supabaseConfigurado) return NextResponse.next({ request });
+
   const { response } = await updateSession(request);
   return response;
 }

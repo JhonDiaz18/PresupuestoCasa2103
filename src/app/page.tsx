@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { supabaseConfigurado } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 // Página temporal de la parte 1: confirma que la app se conecta a Supabase.
@@ -16,7 +17,7 @@ export default function Home() {
 }
 
 async function EstadoConexion() {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (!supabaseConfigurado) {
     return (
       <p className="rounded-lg bg-amber-100 p-3 text-amber-900">
         Faltan las variables de entorno. Copia <code>.env.local.example</code> como{" "}
@@ -26,13 +27,15 @@ async function EstadoConexion() {
   }
 
   const supabase = await createClient();
-  // Sin sesión, RLS no deja ver filas, pero la consulta sí debe responder sin error
-  // (si la URL o la llave están mal, aquí sale el error).
+  // Sin sesión no se ve ningún dato (ni filas por RLS ni permisos para "anon"),
+  // pero si la base responde, la URL y la llave están bien. El código 42501
+  // ("permission denied") también prueba que hubo respuesta de la base.
   const { error } = await supabase.from("categorias").select("id").limit(1);
+  const conectado = !error || error.code === "42501";
 
-  return error ? (
+  return !conectado ? (
     <p className="rounded-lg bg-red-100 p-3 text-red-900">
-      No se pudo conectar con Supabase: {error.message}
+      No se pudo conectar con Supabase: {error?.message}
     </p>
   ) : (
     <p className="rounded-lg bg-emerald-100 p-3 text-emerald-900">
