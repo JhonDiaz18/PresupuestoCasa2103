@@ -20,7 +20,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${geistSans.variable} h-full antialiased`}>
+    // suppressHydrationWarning: extensiones del navegador (p. ej. LanguageTool) agregan
+    // atributos a <html> y React avisaría de una diferencia que no es un error de la app.
+    <html lang="es" suppressHydrationWarning className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-slate-50 text-slate-900">{children}</body>
     </html>
   );

@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { exigirConfigSupabase } from "@/lib/supabase/env";
 import type { Database } from "@/types/database";
@@ -10,6 +11,11 @@ import type { Database } from "@/types/database";
  */
 export async function createClient() {
   const cookieStore = await cookies();
+  // Supabase lee la hora (Date.now()) para revisar si el token venció. Con Partial
+  // Prefetching, cookies() puede resolverse durante el prerender, y Next.js no permite
+  // leer la hora ahí. io() deja lo que sigue para el momento de la petición.
+  // En Server Actions y Route Handlers se resuelve de inmediato.
+  await io();
 
   return createServerClient<Database>(
     exigirConfigSupabase().supabaseUrl,
