@@ -1,45 +1,43 @@
 import { Suspense } from "react";
-import { supabaseConfigurado } from "@/lib/supabase/env";
-import { createClient } from "@/lib/supabase/server";
+import { getMiembroActual } from "@/lib/auth";
+import { cerrarSesion } from "@/lib/acciones-sesion";
 
-// Página temporal de la parte 1: confirma que la app se conecta a Supabase.
+// Página temporal de la parte 2: confirma que el login funciona.
 // Se reemplaza por la pantalla "Mes actual" en la parte 3.
 export default function Home() {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-6">
       <h1 className="text-2xl font-semibold">Gastos de la Casa</h1>
-      <p className="text-slate-600">Configuración base lista.</p>
-      <Suspense fallback={<p className="text-slate-500">Revisando conexión…</p>}>
-        <EstadoConexion />
+      <Suspense fallback={<p className="text-slate-500">Cargando…</p>}>
+        <Bienvenida />
       </Suspense>
     </main>
   );
 }
 
-async function EstadoConexion() {
-  if (!supabaseConfigurado) {
-    return (
-      <p className="rounded-lg bg-amber-100 p-3 text-amber-900">
-        Faltan las variables de entorno. Copia <code>.env.local.example</code> como{" "}
-        <code>.env.local</code> y llena los valores.
-      </p>
-    );
-  }
+async function Bienvenida() {
+  const miembro = await getMiembroActual();
 
-  const supabase = await createClient();
-  // Sin sesión no se ve ningún dato (ni filas por RLS ni permisos para "anon"),
-  // pero si la base responde, la URL y la llave están bien. El código 42501
-  // ("permission denied") también prueba que hubo respuesta de la base.
-  const { error } = await supabase.from("categorias").select("id").limit(1);
-  const conectado = !error || error.code === "42501";
-
-  return !conectado ? (
-    <p className="rounded-lg bg-red-100 p-3 text-red-900">
-      No se pudo conectar con Supabase: {error?.message}
-    </p>
-  ) : (
-    <p className="rounded-lg bg-emerald-100 p-3 text-emerald-900">
-      Conexión con Supabase correcta.
-    </p>
+  return (
+    <div className="flex flex-col gap-4">
+      {miembro ? (
+        <p className="rounded-xl bg-emerald-50 p-4 text-emerald-900">
+          Hola, <strong>{miembro.nombre}</strong>. Iniciaste sesión correctamente.
+        </p>
+      ) : (
+        <p className="rounded-xl bg-amber-50 p-4 text-amber-900">
+          Iniciaste sesión, pero tu correo no está vinculado a ningún miembro de la casa.
+          Revisa que el correo de la tabla <code>miembros</code> sea igual al de tu usuario.
+        </p>
+      )}
+      <form action={cerrarSesion}>
+        <button
+          type="submit"
+          className="h-11 w-full rounded-xl border border-slate-300 bg-white font-medium text-slate-700"
+        >
+          Cerrar sesión
+        </button>
+      </form>
+    </div>
   );
 }
