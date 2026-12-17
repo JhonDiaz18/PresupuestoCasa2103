@@ -17,7 +17,7 @@ type Props = {
   miembroActualId: string;
 };
 
-/** Recurrentes y cuotas de préstamos del mes por confirmar (valor real y quién pagó) u omitir. */
+/** Recurrentes del mes por confirmar (valor real y quién pagó) u omitir. */
 export function Pendientes({ pendientes, omitidos, miembros, miembroActualId }: Props) {
   if (pendientes.length === 0 && omitidos.length === 0) return null;
 
@@ -33,7 +33,7 @@ export function Pendientes({ pendientes, omitidos, miembros, miembroActualId }: 
       </h2>
       {pendientes.length === 0 ? (
         <p className="rounded-2xl bg-white p-4 text-sm text-slate-600 shadow-sm">
-          Todo lo pendiente de este mes está al día.
+          Todos los gastos recurrentes de este mes están al día.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -80,9 +80,8 @@ function FilaPendiente({
           <div>
             <p className="font-semibold">{pendiente.descripcion}</p>
             <p className="text-xs text-slate-600">
-              {pendiente.prestamo_id
-                ? `Cuota de préstamo · vence ${fechaCorta(pendiente.fecha)} · ${formatoCOP(pendiente.valor)}`
-                : `${pendiente.categoria?.nombre ?? "Recurrente"} · vence ${fechaCorta(pendiente.fecha)} · estimado ${formatoCOP(pendiente.valor)}`}
+              {pendiente.categoria?.nombre ?? "Recurrente"} · vence {fechaCorta(pendiente.fecha)} ·
+              estimado {formatoCOP(pendiente.valor)}
             </p>
           </div>
         </div>

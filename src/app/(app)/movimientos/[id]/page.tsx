@@ -42,7 +42,11 @@ async function Editar({ params }: { params: PageProps<"/movimientos/[id]">["para
   const hoy = hoyBogota();
   const [movimiento, opciones] = await Promise.all([cargarMovimiento(id), cargarOpciones()]);
   if (!movimiento) notFound();
-  const cuotas = movimiento.tipo === "prestamo" ? await cargarCuotas(movimiento.id) : undefined;
+  // Solo la cuota 1 (sin prestamo_id) puede tener cuotas que apunten a ella.
+  const cuotas =
+    movimiento.tipo === "prestamo" && !movimiento.prestamo_id
+      ? await cargarCuotas(movimiento.id)
+      : undefined;
 
   const volverA = `/?mes=${paramDePeriodo(periodoDe(movimiento.fecha))}`;
   const esRecurrente = Boolean(movimiento.recurrente_id);

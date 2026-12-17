@@ -85,8 +85,9 @@ create table movimientos (
   -- Para prestamo/abono siempre es 0 (el otro asume el 100%).
   porcentaje_pagador  numeric(5,2) not null default 50 check (porcentaje_pagador between 0 and 100),
   recurrente_id       uuid references gastos_recurrentes(id) on delete set null,
-  -- Cuotas de un préstamo: abonos (pendientes hasta que se pagan) que apuntan al préstamo.
-  -- Si se borra el préstamo, se borran sus cuotas.
+  -- Préstamo en cuotas: cada cuota es un préstamo confirmado con la fecha de su mes, así
+  -- cada mes solo suma al saldo la cuota de ese mes. Las cuotas 2..N apuntan a la cuota 1;
+  -- si se borra la cuota 1, se borra todo el préstamo.
   prestamo_id         uuid references movimientos(id) on delete cascade,
   notas               text,
   creado_por          uuid default mi_miembro() references miembros(id),
@@ -96,7 +97,7 @@ create table movimientos (
   constraint chk_prestamo_abono_100 check (tipo = 'gasto' or porcentaje_pagador = 0),
   constraint chk_gasto_tiene_categoria check (tipo <> 'gasto' or categoria_id is not null),
   constraint chk_solo_gastos_recurrentes check (recurrente_id is null or tipo = 'gasto'),
-  constraint chk_cuota_es_abono check (prestamo_id is null or tipo = 'abono')
+  constraint chk_cuota_es_prestamo check (prestamo_id is null or tipo = 'prestamo')
 );
 
 -- Un recurrente genera como máximo un movimiento por mes

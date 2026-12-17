@@ -11,8 +11,8 @@ export function BotonEliminar({
 }: {
   id: string;
   esRecurrente: boolean;
-  /** Si es un préstamo con cuotas: se borran con él. */
-  cuotas?: { total: number; confirmadas: number };
+  /** Si es la cuota 1 de un préstamo en cuotas: se borran todas. */
+  cuotas?: { total: number };
 }) {
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<string>();
@@ -40,11 +40,7 @@ export function BotonEliminar({
         {esRecurrente
           ? "Este gasto viene de un recurrente, así que no se borra: queda como omitido este mes y deja de contar en los saldos. Puedes deshacerlo desde la pantalla del mes."
           : cuotas
-            ? `¿Seguro? Se borran el préstamo y sus ${cuotas.total} cuotas${
-                cuotas.confirmadas > 0
-                  ? ` (incluidas las ${cuotas.confirmadas} ya pagadas, que dejan de contar)`
-                  : ""
-              }. Los saldos se recalculan. No se puede deshacer.`
+            ? `¿Seguro? Es la primera cuota, así que se borra el préstamo completo: las ${cuotas.total} cuotas, en todos los meses. Los saldos se recalculan. No se puede deshacer.`
             : "¿Seguro? El movimiento se borra y los saldos se recalculan. No se puede deshacer."}
       </p>
       {error && <p className="text-sm font-medium text-rose-800">{error}</p>}

@@ -30,7 +30,7 @@ type Props = {
   hoy: string;
   /** Si viene, se edita ese movimiento. */
   movimiento?: MovimientoEditable;
-  /** Si el movimiento editado es un préstamo con cuotas. */
+  /** Si el movimiento editado es la cuota 1 de un préstamo en cuotas. */
   cuotasDelPrestamo?: ResumenCuotas;
 };
 
@@ -137,8 +137,7 @@ export function FormularioMovimiento({
           {tipo === "prestamo" && "Uno le presta plata al otro. El otro debe el 100%."}
           {tipo === "abono" && "Uno le paga al otro para bajar lo que le debe."}
           {esRecurrente && " Viene de un gasto recurrente, así que siempre es un gasto."}
-          {esCuota && " Es una cuota de un préstamo, así que siempre es un abono."}
-          {tieneCuotas && " Tiene cuotas, así que siempre es un préstamo."}
+          {(esCuota || tieneCuotas) && " Es una cuota de un préstamo, así que siempre es un préstamo."}
         </p>
       </fieldset>
 
@@ -216,16 +215,20 @@ export function FormularioMovimiento({
             </button>
           ))}
         </div>
-        {tipo === "prestamo" && (
+        {tipo === "prestamo" && !pideCuotas && (
           <p className="text-sm text-slate-500">
             {otro} le quedará debiendo este valor a {pagador}.
           </p>
         )}
-        {tipo === "prestamo" && cuotasDelPrestamo && tieneCuotas && (
+        {cuotasDelPrestamo && tieneCuotas && (
           <p className="rounded-xl bg-violet-50 p-3 text-sm text-violet-900">
-            Este préstamo se paga en {cuotasDelPrestamo.total} cuotas (
-            {cuotasDelPrestamo.confirmadas} pagadas). Si cambias el valor o la fecha, las
-            cuotas no cambian: ajusta el valor de cada una al confirmarla.
+            Es la primera de {cuotasDelPrestamo.total} cuotas. Los cambios solo aplican a esta
+            cuota; las de los otros meses se editan desde su mes.
+          </p>
+        )}
+        {esCuota && (
+          <p className="rounded-xl bg-violet-50 p-3 text-sm text-violet-900">
+            Es una cuota de un préstamo. Los cambios solo aplican a esta cuota.
           </p>
         )}
         {tipo === "abono" && (
@@ -393,7 +396,7 @@ function textoPlan(plan: ReturnType<typeof planDeCuotas>, deudor: string, acreed
       : `${plan.length - 1} cuotas de ${formatoCOP(primera.valor)} y una última de ${formatoCOP(ultima.valor)}`;
   const desde = nombreMes(periodoDe(primera.fecha)).toLowerCase();
   const hasta = nombreMes(periodoDe(ultima.fecha)).toLowerCase();
-  return `${montos}, de ${desde} a ${hasta}. ${deudor} se las paga a ${acreedor}. Cada mes aparece la cuota en "Pendientes por confirmar" y baja la deuda cuando la confirmas.`;
+  return `${montos}, de ${desde} a ${hasta}. Cada mes se suma solo la cuota de ese mes a lo que ${deudor} le debe a ${acreedor}.`;
 }
 
 function formatoPct(n: number) {

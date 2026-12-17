@@ -44,10 +44,10 @@ Funciones RPC (llamar con `supabase.rpc(...)`):
    - El usuario los **confirma** ajustando el valor real y quién pagó, y pasan a `confirmado`.
    - Si un mes no aplica, se marcan como `omitido`. **Nunca se borran**, porque se volverían a generar.
 6. **Cuotas de préstamos.** Al crear un `prestamo` se puede indicar un número de cuotas (2 a 60).
-   - Se crea el préstamo (confirmado) y una cuota por mes desde el mes del préstamo: un `abono` en estado `pendiente`, pagado por quien recibió el préstamo, con `prestamo_id` apuntando al préstamo y descripción "Cuota 2 de 6 · …".
+   - Cada cuota es un `prestamo` **confirmado** con la fecha de su mes, desde el mes del préstamo (mismo día, o el último del mes). Así, el saldo de cada mes solo suma la cuota de ese mes, no el préstamo completo, y "Saldar cuentas" solo salda lo que va.
+   - Las cuotas 2..N tienen `prestamo_id` apuntando a la cuota 1, y la descripción es "Cuota 2 de 6 · …".
    - El valor se reparte en pesos enteros; lo que sobra va en la última cuota (`src/lib/cuotas.ts`).
-   - Las cuotas aparecen en **Pendientes por confirmar** de su mes y solo bajan la deuda cuando se confirman.
-   - Borrar el préstamo borra sus cuotas (`on delete cascade`). Un préstamo con cuotas no puede cambiar de tipo.
+   - Borrar la cuota 1 borra todas (`on delete cascade`); borrar otra cuota borra solo esa. Las cuotas siempre son `prestamo`.
 7. **Presupuesto.** Valor por categoría y mes. "Gastado" es el valor total de los gastos del hogar (no la parte de cada uno).
 8. Los cálculos viven en SQL. El frontend **no** recalcula saldos; solo muestra lo que devuelven las RPC.
 9. Formato de dinero: `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })`, que muestra `$ 50.000`.

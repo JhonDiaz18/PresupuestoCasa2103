@@ -143,9 +143,9 @@ export async function guardarMovimiento(formData: FormData): Promise<ResultadoMo
     if (!data) return { error: "Ese movimiento ya no existe." };
     actual = data;
 
-    // Una cuota siempre es un abono, y un préstamo con cuotas sigue siendo préstamo.
-    if (actual.prestamo_id && datos.tipo !== "abono") {
-      return { error: "Una cuota de un préstamo siempre es un abono." };
+    // Las cuotas de un préstamo siempre son préstamos.
+    if (actual.prestamo_id && datos.tipo !== "prestamo") {
+      return { error: "Una cuota de un préstamo siempre es un préstamo." };
     }
     if (actual.tipo === "prestamo" && datos.tipo !== "prestamo") {
       const { count } = await supabase
@@ -216,9 +216,9 @@ type FilaMovimiento = {
 };
 
 /**
- * Crea el préstamo (confirmado) y sus cuotas: abonos pendientes, uno por mes desde
- * el mes del préstamo, pagados por quien recibió el préstamo. Las cuotas no cuentan
- * en los saldos hasta que se confirman en "Pendientes por confirmar".
+ * Préstamo en cuotas: cada cuota es un préstamo confirmado con la fecha de su mes
+ * (desde el mes del préstamo), así el saldo de cada mes solo suma la cuota de ese mes.
+ * Las cuotas 2..N apuntan a la cuota 1 con prestamo_id: borrar la cuota 1 borra todas.
  * Devuelve el mensaje de error, o undefined si todo salió bien.
  */
 async function crearPrestamoConCuotas(
@@ -226,39 +226,31 @@ async function crearPrestamoConCuotas(
   fila: FilaMovimiento,
   n: number,
 ): Promise<string | undefined> {
-  const { data: deudor } = await supabase
-    .from("miembros")
-    .select("id")
-    .neq("id", fila.pagado_por)
-    .limit(1)
-    .maybeSingle();
-  if (!deudor) return "No se encontró a la otra persona de la casa.";
-
   const plan = planDeCuotas(fila.valor, n, fila.fecha);
   if (plan.length !== n) return "No se pudieron calcular las cuotas.";
 
-  const { data: prestamo, error } = await supabase
+  const cuota = (c: (typeof plan)[number]) => ({
+    ...fila,
+    estado: "confirmado" as const,
+    fecha: c.fecha,
+    valor: c.valor,
+    descripcion: descripcionCuota(c.numero, n, fila.descripcion),
+  });
+
+  const [primera, ...resto] = plan;
+  const { data: cabeza, error } = await supabase
     .from("movimientos")
-    .insert({ ...fila, estado: "confirmado" })
+    .insert(cuota(primera))
     .select("id")
     .single();
-  if (error || !prestamo) return `No se pudo guardar: ${error?.message ?? "sin respuesta"}`;
+  if (error || !cabeza) return `No se pudo guardar: ${error?.message ?? "sin respuesta"}`;
 
-  const { error: errorCuotas } = await supabase.from("movimientos").insert(
-    plan.map((c) => ({
-      tipo: "abono" as const,
-      estado: "pendiente" as const,
-      fecha: c.fecha,
-      descripcion: descripcionCuota(c.numero, n, fila.descripcion),
-      valor: c.valor,
-      pagado_por: deudor.id,
-      porcentaje_pagador: 0,
-      prestamo_id: prestamo.id,
-    })),
-  );
+  const { error: errorCuotas } = await supabase
+    .from("movimientos")
+    .insert(resto.map((c) => ({ ...cuota(c), prestamo_id: cabeza.id })));
   if (errorCuotas) {
-    // Sin cuotas, el préstamo no debe quedar a medias.
-    await supabase.from("movimientos").delete().eq("id", prestamo.id);
+    // Que el préstamo no quede a medias.
+    await supabase.from("movimientos").delete().eq("id", cabeza.id);
     return `No se pudieron crear las cuotas: ${errorCuotas.message}`;
   }
 }
@@ -266,7 +258,7 @@ async function crearPrestamoConCuotas(
 /**
  * Elimina un movimiento. Si viene de un gasto recurrente no se borra
  * (generar_recurrentes lo volvería a crear): se marca como omitido.
- * Si es un préstamo con cuotas, la base borra también sus cuotas.
+ * Si es la cuota 1 de un préstamo en cuotas, la base borra también las demás cuotas.
  */
 export async function eliminarMovimiento(id: string): Promise<ResultadoMovimiento> {
   const miembro = await getMiembroActual();

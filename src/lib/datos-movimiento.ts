@@ -52,18 +52,17 @@ export async function cargarMovimiento(id: string): Promise<MovimientoEditable |
   return data;
 }
 
-export type ResumenCuotas = { total: number; confirmadas: number };
+export type ResumenCuotas = { total: number };
 
-/** Cuántas cuotas tiene un préstamo y cuántas ya se pagaron (confirmadas). */
+/**
+ * Si el movimiento es la cuota 1 de un préstamo en cuotas, cuántas cuotas tiene
+ * en total (ella más las que apuntan a ella). Si no tiene cuotas, total = 0.
+ */
 export async function cargarCuotas(prestamoId: string): Promise<ResumenCuotas> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { count } = await supabase
     .from("movimientos")
-    .select("estado")
+    .select("id", { count: "exact", head: true })
     .eq("prestamo_id", prestamoId);
-  const filas = data ?? [];
-  return {
-    total: filas.length,
-    confirmadas: filas.filter((f) => f.estado === "confirmado").length,
-  };
+  return { total: count ? count + 1 : 0 };
 }
