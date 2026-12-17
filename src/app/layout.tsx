@@ -9,12 +9,18 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   title: "Gastos de la Casa",
+  applicationName: "Gastos de la Casa",
   description: "Gastos compartidos del hogar: quién pagó, presupuesto y quién le debe a quién.",
+  // iPhone: al agregarla a la pantalla de inicio se abre como app, sin la barra de Safari.
+  appleWebApp: { capable: true, title: "Gastos Casa", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Deja usar env(safe-area-inset-*) en celulares con muesca o barra de gestos.
+  viewportFit: "cover",
   themeColor: "#0f766e",
 };
 
